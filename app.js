@@ -235,8 +235,9 @@ function saveState() {
 
 function applyTheme() {
   const dark = Boolean(state.setup.darkMode);
+  document.documentElement.classList.toggle("is-dark", dark);
   document.body.classList.toggle("is-dark", dark);
-  document.querySelector("meta[name='theme-color']")?.setAttribute("content", dark ? "#0d0a22" : "#dff4ff");
+  document.querySelector("meta[name='theme-color']")?.setAttribute("content", dark ? "#0d0a22" : "#e9e4ff");
 }
 
 function dateKey(date) {
