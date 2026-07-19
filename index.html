@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tru-Check</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Tru-Check</p>
+          <h1>Pay accuracy tracker</h1>
+        </div>
+        <button class="icon-button" id="settingsButton" aria-label="Edit setup">
+          <span aria-hidden="true">Edit</span>
+        </button>
+      </header>
+
+      <section class="setup-panel" id="setupPanel" aria-label="Employee pay setup">
+        <div class="section-heading">
+          <h2>Setup</h2>
+          <p>Tell Tru-Check how your employer counts your checks.</p>
+        </div>
+
+        <form id="setupForm" class="form-grid">
+          <label>
+            Pay rate
+            <span class="money-input">
+              <span>$</span>
+              <input id="payRate" type="number" min="0" step="0.01" placeholder="18.50" required />
+            </span>
+          </label>
+
+          <label>
+            State
+            <input id="state" autocomplete="address-level1" placeholder="CA" maxlength="30" required />
+          </label>
+
+          <label>
+            City
+            <input id="city" autocomplete="address-level2" placeholder="Los Angeles" maxlength="60" />
+          </label>
+
+          <label>
+            Job
+            <input id="job" placeholder="Retail" maxlength="60" />
+          </label>
+
+          <label>
+            Title
+            <input id="title" placeholder="Shift Lead" maxlength="60" />
+          </label>
+
+          <label>
+            Pay frequency
+            <select id="frequency">
+              <option value="weekly">Weekly</option>
+              <option value="biweekly">Biweekly</option>
+            </select>
+          </label>
+
+          <label>
+            Period starts
+            <select id="periodStartDay">
+              <option value="0">Sunday</option>
+              <option value="1">Monday</option>
+              <option value="2">Tuesday</option>
+              <option value="3">Wednesday</option>
+              <option value="4">Thursday</option>
+              <option value="5">Friday</option>
+              <option value="6">Saturday</option>
+            </select>
+          </label>
+
+          <label>
+            Known period start date
+            <input id="anchorDate" type="date" required />
+          </label>
+
+          <label>
+            Estimated tax withholding
+            <span class="money-input">
+              <input id="taxRate" type="number" min="0" max="60" step="0.1" placeholder="18" />
+              <span>%</span>
+            </span>
+          </label>
+
+          <button class="primary-button" type="submit">Save setup</button>
+        </form>
+      </section>
+
+      <section class="today-panel" id="todayPanel" aria-label="Today's shift">
+        <div class="section-heading">
+          <h2>Today's Shift</h2>
+          <p id="todayDate"></p>
+        </div>
+
+        <div class="action-grid">
+          <button class="time-button" id="clockToggle" type="button">
+            <span class="button-kicker">Clock</span>
+            <strong>In</strong>
+          </button>
+          <button class="time-button secondary" id="mealToggle" type="button">
+            <span class="button-kicker">Meal</span>
+            <strong>Start</strong>
+          </button>
+        </div>
+
+        <div class="break-card">
+          <div>
+            <h3>Break counter</h3>
+            <p>Unpaid break minutes</p>
+          </div>
+          <div class="stepper">
+            <button id="breakMinus" type="button" aria-label="Subtract break minutes">-</button>
+            <output id="breakMinutes">0</output>
+            <button id="breakPlus" type="button" aria-label="Add break minutes">+</button>
+          </div>
+        </div>
+
+        <div class="submit-grid">
+          <button class="ghost-button" id="saveBreak" type="button">Submit break</button>
+          <button class="ghost-button" id="submitDay" type="button">Submit today's shift</button>
+        </div>
+
+        <div class="stats-row">
+          <article>
+            <span>Total hours</span>
+            <strong id="dayHours">0.00</strong>
+          </article>
+          <article>
+            <span>Estimated pay</span>
+            <strong id="dayPay">$0.00</strong>
+          </article>
+        </div>
+
+        <ol class="timeline" id="timeline"></ol>
+      </section>
+
+      <section class="period-panel" aria-label="Current pay period">
+        <div class="section-heading">
+          <h2>Pay Period</h2>
+          <p id="periodRange">Set up your pay schedule first.</p>
+        </div>
+
+        <div class="period-stats">
+          <article>
+            <span>Total hours worked</span>
+            <strong id="periodHours">0.00</strong>
+          </article>
+          <article>
+            <span>Earnings before taxes</span>
+            <strong id="grossPay">$0.00</strong>
+          </article>
+          <article>
+            <span>Anticipated after taxes</span>
+            <strong id="netPay">$0.00</strong>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>
