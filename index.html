@@ -3,8 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#dff4ff" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Tru-Check" />
     <title>Tru-Check</title>
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="manifest" href="manifest.webmanifest?v=36" />
+    <link rel="icon" href="icon.svg?v=36" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icon.svg?v=36" />
+    <link rel="stylesheet" href="styles.css?v=36" />
   </head>
   <body>
     <main class="app-shell">
@@ -40,7 +49,12 @@
 
           <label>
             City
-            <input id="city" autocomplete="address-level2" placeholder="Los Angeles" maxlength="60" />
+            <input id="city" autocomplete="address-level2" list="cityOptions" placeholder="San Jose" maxlength="60" />
+            <datalist id="cityOptions">
+              <option value="San Jose"></option>
+              <option value="San Jose California"></option>
+              <option value="San Jose, CA"></option>
+            </datalist>
           </label>
 
           <label>
@@ -80,88 +94,292 @@
           </label>
 
           <label>
-            Estimated tax withholding
+            Schedule start
+            <input id="scheduleStart" type="time" />
+          </label>
+
+          <label>
+            Schedule end
+            <input id="scheduleEnd" type="time" />
+          </label>
+
+          <label>
+            State tax estimate
             <span class="money-input">
-              <input id="taxRate" type="number" min="0" max="60" step="0.1" placeholder="18" />
+              <input id="stateTaxRate" type="number" min="0" max="60" step="0.1" placeholder="6" />
               <span>%</span>
             </span>
+          </label>
+
+          <label>
+            Federal tax estimate
+            <span class="money-input">
+              <input id="federalTaxRate" type="number" min="0" max="60" step="0.1" placeholder="12" />
+              <span>%</span>
+            </span>
+          </label>
+
+          <label class="switch-field">
+            <span>Dark mode</span>
+            <input id="darkMode" type="checkbox" />
+            <span class="switch-track" aria-hidden="true"></span>
           </label>
 
           <button class="primary-button" type="submit">Save setup</button>
         </form>
       </section>
 
-      <section class="today-panel" id="todayPanel" aria-label="Today's shift">
-        <div class="section-heading">
-          <h2>Today's Shift</h2>
-          <p id="todayDate"></p>
-        </div>
-
-        <div class="action-grid">
-          <button class="time-button" id="clockToggle" type="button">
-            <span class="button-kicker">Clock</span>
-            <strong>In</strong>
-          </button>
-          <button class="time-button secondary" id="mealToggle" type="button">
-            <span class="button-kicker">Meal</span>
-            <strong>Start</strong>
-          </button>
-        </div>
-
-        <div class="break-card">
-          <div>
-            <h3>Break counter</h3>
-            <p>Unpaid break minutes</p>
-          </div>
-          <div class="stepper">
-            <button id="breakMinus" type="button" aria-label="Subtract break minutes">-</button>
-            <output id="breakMinutes">0</output>
-            <button id="breakPlus" type="button" aria-label="Add break minutes">+</button>
-          </div>
-        </div>
-
-        <div class="submit-grid">
-          <button class="ghost-button" id="saveBreak" type="button">Submit break</button>
-          <button class="ghost-button" id="submitDay" type="button">Submit today's shift</button>
-        </div>
-
-        <div class="stats-row">
-          <article>
-            <span>Total hours</span>
-            <strong id="dayHours">0.00</strong>
-          </article>
-          <article>
-            <span>Estimated pay</span>
-            <strong id="dayPay">$0.00</strong>
-          </article>
-        </div>
-
-        <ol class="timeline" id="timeline"></ol>
+      <section class="home-view view-screen" id="homeView" aria-label="Home">
+        <button class="home-button" id="openShifts" type="button">Shifts</button>
+        <button class="home-button secondary" id="openTotals" type="button">Totals</button>
+        <button class="home-button tertiary" id="openSchedule" type="button">Enter Schedule</button>
       </section>
 
-      <section class="period-panel" aria-label="Current pay period">
-        <div class="section-heading">
-          <h2>Pay Period</h2>
-          <p id="periodRange">Set up your pay schedule first.</p>
-        </div>
+      <div class="view-screen is-hidden" id="shiftView">
+        <section class="today-panel" id="todayPanel" aria-label="Today's shift">
+          <div class="section-heading">
+            <div>
+              <h2>Today's Shift</h2>
+              <p id="todayDate"></p>
+            </div>
+            <button class="small-nav" data-view="home" type="button">Back</button>
+          </div>
 
-        <div class="period-stats">
-          <article>
-            <span>Total hours worked</span>
-            <strong id="periodHours">0.00</strong>
+          <div class="action-grid">
+            <button class="time-button" id="clockToggle" type="button">
+              <span class="button-kicker">Clock</span>
+              <strong>In</strong>
+            </button>
+            <button class="time-button secondary" id="mealToggle" type="button">
+              <span class="button-kicker">Meal</span>
+              <strong>Start</strong>
+            </button>
+          </div>
+
+          <div class="break-card">
+            <div>
+              <h3>10 Minute Brakes</h3>
+            </div>
+            <div class="stepper">
+              <button id="breakMinus" type="button" aria-label="Subtract paid break">-</button>
+              <output id="paidBreaks">0</output>
+              <button id="breakPlus" type="button" aria-label="Add paid break">+</button>
+            </div>
+          </div>
+
+          <div class="stats-row">
+            <article>
+              <span>Total hours</span>
+              <strong id="dayHours">0.00</strong>
+            </article>
+            <article>
+              <span>Estimated pay</span>
+              <strong id="dayPay">$0.00</strong>
+            </article>
+          </div>
+
+          <ol class="timeline" id="timeline"></ol>
+        </section>
+
+        <section class="history-panel" aria-label="Shift history">
+          <div class="section-heading">
+            <h2>Shift Log</h2>
+            <p id="historySummary">Current pay period</p>
+          </div>
+
+          <form id="manualShiftForm" class="manual-form">
+            <label class="manual-date-field">
+              Date
+              <input id="manualDate" type="date" required />
+            </label>
+
+            <label>
+              Clock in
+              <input id="manualClockIn" type="time" required />
+            </label>
+
+            <label>
+              Clock out
+              <input id="manualClockOut" type="time" required />
+            </label>
+
+            <label>
+              Meal start
+              <input id="manualMealStart" type="time" />
+            </label>
+
+            <label>
+              Meal end
+              <input id="manualMealEnd" type="time" />
+            </label>
+
+            <label>
+              Paid breaks
+              <input id="manualPaidBreaks" type="number" min="0" max="3" step="1" placeholder="0" />
+            </label>
+
+            <article class="manual-bonus is-hidden" id="manualBonus">
+              <span>Bonus pay</span>
+              <strong id="manualBonusValue">+1 hour - $0.00</strong>
+            </article>
+
+            <div class="manual-actions">
+              <button class="primary-button" id="manualSaveShift" type="submit">Save shift</button>
+            </div>
+          </form>
+
+          <div class="history-list" id="historyList"></div>
+        </section>
+
+        <button class="wrap-button" id="wrapShift" type="button">thats a wrap</button>
+      </div>
+
+      <div class="view-screen is-hidden" id="totalsView">
+        <section class="totals-panel" aria-label="Totals">
+          <div class="section-heading">
+            <div>
+              <h2>Totals</h2>
+              <p id="periodRange">Set up your pay schedule first.</p>
+            </div>
+            <button class="small-nav" data-view="home" type="button">Back</button>
+          </div>
+
+          <details class="totals-dropdown" open>
+            <summary>Hours</summary>
+            <div class="period-stats">
+              <article>
+                <span>Daily hours</span>
+                <strong id="dailyHoursTotal">0.00</strong>
+              </article>
+              <article>
+                <span>Pay period hours</span>
+                <strong id="periodHours">0.00</strong>
+              </article>
+              <article>
+                <span>Since day 1 hours</span>
+                <strong id="allHoursTotal">0.00</strong>
+              </article>
+            </div>
+          </details>
+
+          <details class="totals-dropdown" open>
+            <summary>Earnings</summary>
+            <div class="period-stats">
+              <article>
+                <span>Daily post-tax earnings</span>
+                <strong id="dailyNetTotal">$0.00</strong>
+              </article>
+              <article>
+                <span>Pay period post-tax earnings</span>
+                <strong id="netPay">$0.00</strong>
+              </article>
+              <article>
+                <span>Since app started post-tax</span>
+                <strong id="allNetTotal">$0.00</strong>
+              </article>
+            </div>
+          </details>
+
+          <details class="totals-dropdown">
+            <summary>Taxes - State</summary>
+            <div class="period-stats">
+              <article>
+                <span>Pay period state tax</span>
+                <strong id="periodStateTax">$0.00</strong>
+              </article>
+              <article>
+                <span>Since day 1 state tax</span>
+                <strong id="allStateTax">$0.00</strong>
+              </article>
+            </div>
+          </details>
+
+          <details class="totals-dropdown">
+            <summary>Taxes - Federal</summary>
+            <div class="period-stats">
+              <article>
+                <span>Pay period federal tax</span>
+                <strong id="periodFederalTax">$0.00</strong>
+              </article>
+              <article>
+                <span>Since day 1 federal tax</span>
+                <strong id="allFederalTax">$0.00</strong>
+              </article>
+            </div>
+          </details>
+
+          <form id="checkForm" class="check-form">
+            <label>
+              Actual take-home
+              <span class="money-input">
+                <span>$</span>
+                <input id="actualNet" type="number" min="0" step="0.01" placeholder="0.00" />
+              </span>
+            </label>
+            <button class="ghost-button" type="submit">Save check</button>
+          </form>
+
+          <article class="compare-card">
+            <span>Difference from estimate</span>
+            <strong id="payDifference">$0.00</strong>
+            <small id="payDifferenceLabel">Add your actual take-home when paid.</small>
           </article>
+
           <article>
-            <span>Earnings before taxes</span>
-            <strong id="grossPay">$0.00</strong>
+            <span>Estimate total</span>
+            <strong id="estimateTotal">$0.00</strong>
           </article>
-          <article>
-            <span>Anticipated after taxes</span>
-            <strong id="netPay">$0.00</strong>
-          </article>
-        </div>
-      </section>
+
+          <details class="totals-dropdown">
+            <summary>Shift entries</summary>
+            <div class="shift-entry-list" id="shiftEntryList"></div>
+          </details>
+        </section>
+      </div>
+
+      <div class="view-screen is-hidden" id="scheduleView">
+        <section class="schedule-panel" aria-label="Enter schedule">
+          <div class="section-heading">
+            <div>
+              <h2>Enter Schedule</h2>
+              <p id="scheduleMonthLabel">Choose a day.</p>
+            </div>
+            <button class="small-nav" data-view="home" type="button">Back</button>
+          </div>
+
+          <div class="calendar-nav">
+            <button class="icon-button" id="prevMonth" type="button" aria-label="Previous month">&lt;</button>
+            <strong id="calendarTitle"></strong>
+            <button class="icon-button" id="nextMonth" type="button" aria-label="Next month">&gt;</button>
+          </div>
+
+          <div class="weekday-row" aria-hidden="true">
+            <span>Sun</span>
+            <span>Mon</span>
+            <span>Tue</span>
+            <span>Wed</span>
+            <span>Thu</span>
+            <span>Fri</span>
+            <span>Sat</span>
+          </div>
+
+          <div class="calendar-grid" id="calendarGrid"></div>
+          <div class="schedule-detail" id="scheduleDetail"></div>
+        </section>
+      </div>
     </main>
 
-    <script src="app.js"></script>
+    <div class="delete-dialog-backdrop" id="deleteDialog" role="dialog" aria-modal="true" aria-labelledby="deleteDialogTitle" hidden>
+      <div class="delete-dialog-panel">
+        <h2 id="deleteDialogTitle">Delete entry?</h2>
+        <p id="deleteDialogText">This shift entry will be removed from totals and calendar.</p>
+        <div class="delete-dialog-actions">
+          <button class="ghost-button" id="cancelDeleteEntry" type="button">No</button>
+          <button class="danger-button" id="confirmDeleteEntry" type="button">Yes</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="app.js?v=36"></script>
   </body>
 </html>
