@@ -1,11 +1,11 @@
-const cacheName = "tru-check-v36";
+const cacheName = "tru-check-v37";
 const assets = [
   "./",
   "./index.html",
-  "./styles.css?v=36",
-  "./app.js?v=36",
-  "./manifest.webmanifest?v=36",
-  "./icon.svg?v=36",
+  "./styles.css?v=37",
+  "./app.js?v=37",
+  "./manifest.webmanifest?v=37",
+  "./icon.svg?v=37",
 ];
 
 self.addEventListener("install", (event) => {

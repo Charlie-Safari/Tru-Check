@@ -231,6 +231,25 @@ label {
   font-weight: 750;
 }
 
+.hours-operation {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(246, 242, 255, 0.72);
+  padding: 12px;
+}
+
+.hours-operation legend {
+  padding: 0 6px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 850;
+}
+
 input,
 select {
   width: 100%;
@@ -900,6 +919,10 @@ article small {
     text-align: left;
   }
 
+  .hours-operation {
+    grid-template-columns: 1fr;
+  }
+
   .home-button {
     min-height: 104px;
   }
@@ -965,13 +988,20 @@ body.is-dark h1 {
 }
 
 body.is-dark .eyebrow,
-body.is-dark .icon-button,
-body.is-dark .small-nav,
 body.is-dark .ghost-button,
 body.is-dark .totals-dropdown summary,
 body.is-dark .manual-bonus strong,
 body.is-dark .history-item .history-money {
   color: var(--green-dark);
+}
+
+body.is-dark .icon-button,
+body.is-dark .small-nav,
+body.is-dark .stepper button {
+  background: linear-gradient(135deg, rgba(142, 124, 255, 0.72), rgba(20, 60, 115, 0.78));
+  border-color: rgba(120, 236, 255, 0.38);
+  color: #eef2ff;
+  box-shadow: 0 10px 26px rgba(78, 67, 174, 0.32), inset 0 0 18px rgba(120, 236, 255, 0.08);
 }
 
 body.is-dark section {
@@ -994,7 +1024,8 @@ body.is-dark .history-item,
 body.is-dark .shift-entry-item,
 body.is-dark .totals-dropdown,
 body.is-dark .break-card,
-body.is-dark .switch-field {
+body.is-dark .switch-field,
+body.is-dark .hours-operation {
   background: rgba(20, 18, 46, 0.78);
   border-color: rgba(172, 158, 255, 0.34);
 }
