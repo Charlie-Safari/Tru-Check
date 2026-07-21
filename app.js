@@ -719,17 +719,40 @@ function updateManualBonusFrame() {
 function saveManualShiftFromForm(wrappedAt = new Date().toISOString()) {
   const key = els.manualDate.value;
   const shift = shiftFor(key);
-  clearCurrentShift(shift);
-  shift.manual = {
-    clockIn: els.manualClockIn.value,
-    clockOut: els.manualClockOut.value,
-    mealStart: els.manualMealStart.value,
-    mealEnd: els.manualMealEnd.value,
-    mealMinutes: 0,
-  };
-  shift.paidBreaks = clamp(Number(els.manualPaidBreaks.value || 0), 0, maxPaidBreaks);
-  archiveCurrentShift(shift, wrappedAt, false);
+  const record = normalizeShiftBlock({
+    manual: {
+      clockIn: els.manualClockIn.value,
+      clockOut: els.manualClockOut.value,
+      mealStart: els.manualMealStart.value,
+      mealEnd: els.manualMealEnd.value,
+      mealMinutes: 0,
+    },
+    paidBreaks: clamp(Number(els.manualPaidBreaks.value || 0), 0, maxPaidBreaks),
+    submitted: true,
+    wrappedAt,
+  });
+
+  shift.records = Array.isArray(shift.records) ? shift.records : [];
+  shift.records.push(record);
+
+  if (manualRecordMatchesCurrentShift(shift, record)) {
+    clearCurrentShift(shift);
+  }
+
   return key;
+}
+
+function manualRecordMatchesCurrentShift(shift, record) {
+  if (!hasCurrentShiftActivity(shift)) return false;
+  const currentParts = shiftTimeParts(shift);
+  const recordParts = shiftTimeParts(record);
+  return (
+    currentParts.clockIn === recordParts.clockIn &&
+    currentParts.clockOut === recordParts.clockOut &&
+    currentParts.mealStart === recordParts.mealStart &&
+    currentParts.mealEnd === recordParts.mealEnd &&
+    Number(shift.paidBreaks || 0) === Number(record.paidBreaks || 0)
+  );
 }
 
 function appendTimelineItem(labelText, valueText) {
@@ -744,10 +767,6 @@ function appendTimelineItem(labelText, valueText) {
 
 function renderTimeline(shift) {
   els.timeline.innerHTML = "";
-
-  if (shift.records.length > 0) {
-    appendTimelineItem("Completed shifts", String(shift.records.length));
-  }
 
   if (shift.submitted && shift.wrappedAt) {
     appendTimelineItem(shift.autoWrapped ? "Auto wrapped" : "That's a wrap", formatTime(shift.wrappedAt));
@@ -787,36 +806,6 @@ function renderHistory(period, payRate) {
   const rows = shiftsInPeriod(period);
   els.historySummary.textContent = `${rows.length} shift${rows.length === 1 ? "" : "s"} this period`;
   els.historyList.innerHTML = "";
-
-  if (!rows.length) {
-    const empty = document.createElement("p");
-    empty.className = "empty-state";
-    empty.textContent = "No saved shifts in this pay period.";
-    els.historyList.appendChild(empty);
-    return;
-  }
-
-  rows.forEach(([key, shift]) => {
-    const minutes = totalMinutes(shift);
-    const button = document.createElement("button");
-    button.className = "history-item";
-    button.type = "button";
-    button.addEventListener("click", () => hydrateManualForm(key));
-
-    const title = document.createElement("strong");
-    const meta = document.createElement("span");
-    const pay = document.createElement("span");
-    const source = document.createElement("span");
-
-    title.textContent = formatDate(key);
-    meta.textContent = `${hours(minutes)} hrs`;
-    pay.className = "history-money";
-    pay.textContent = money((minutes / 60) * payRate);
-    source.textContent = `${shiftStatus(shift)} | ${shift.paidBreaks} paid break${shift.paidBreaks === 1 ? "" : "s"}`;
-
-    button.append(title, pay, meta, source);
-    els.historyList.appendChild(button);
-  });
 }
 
 function renderPaycheck(periodKey, expectedNet) {
@@ -1199,7 +1188,7 @@ function render() {
   els.mealToggle.querySelector(".button-kicker").textContent = onMeal && mealRemaining > 0 ? "Meal timer" : "Meal";
   els.mealToggle.querySelector("strong").textContent = onMeal ? (mealRemaining > 0 ? formatCountdown(mealRemaining) : "End Meal") : "Start";
   els.mealToggle.disabled = (!clockedIn && !onMeal) || mealRemaining > 0;
-  els.manualSaveShift.disabled = Boolean(state.pendingWrapDate);
+  els.manualSaveShift.disabled = false;
 
   renderTimeline(shift);
   renderHistory(period, payRate);
@@ -1330,9 +1319,9 @@ els.checkForm.addEventListener("submit", (event) => {
 
 els.manualShiftForm.addEventListener("submit", (event) => {
   event.preventDefault();
-  if (state.pendingWrapDate) return;
   resetShiftScreenDate = null;
-  state.pendingWrapDate = saveManualShiftFromForm();
+  const savedKey = saveManualShiftFromForm();
+  clearManualForm(savedKey);
   saveState();
   render();
 });
