@@ -9,17 +9,17 @@
     <title>Tru-Check</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="manifest" href="manifest.webmanifest?v=38" />
-    <link rel="icon" href="icon.svg?v=38" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="icon.svg?v=38" />
-    <link rel="stylesheet" href="styles.css?v=38" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="manifest" href="manifest.webmanifest?v=52" />
+    <link rel="icon" href="app-icon.png?v=52" type="image/png" />
+    <link rel="apple-touch-icon" href="app-icon.png?v=52" />
+    <link rel="stylesheet" href="styles.css?v=52" />
   </head>
   <body>
     <main class="app-shell">
       <header class="topbar">
         <div>
-          <p class="eyebrow">Tru-Check</p>
+          <img class="brand-logo" src="tru-check-logo.png?v=52" width="916" height="729" alt="Tru-Check" />
           <h1>Pay accuracy tracker</h1>
         </div>
         <button class="icon-button" id="settingsButton" aria-label="Open settings">
@@ -133,9 +133,9 @@
       </section>
 
       <section class="home-view view-screen" id="homeView" aria-label="Home">
-        <button class="home-button" id="openShifts" type="button">Shifts</button>
-        <button class="home-button secondary" id="openTotals" type="button">Totals</button>
-        <button class="home-button tertiary" id="openSchedule" type="button">Enter Schedule</button>
+        <button class="home-button" id="openShifts" type="button"><span>Shifts</span></button>
+        <button class="home-button secondary" id="openTotals" type="button"><span>Totals</span></button>
+        <button class="home-button tertiary" id="openSchedule" type="button"><span>Enter Schedule</span></button>
       </section>
 
       <div class="view-screen is-hidden" id="shiftView">
@@ -383,6 +383,6 @@
       </div>
     </div>
 
-    <script src="app.js?v=38"></script>
+    <script src="app.js?v=52"></script>
   </body>
 </html>

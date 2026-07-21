@@ -1,11 +1,16 @@
-const cacheName = "tru-check-v38";
+const cacheName = "tru-check-v52";
 const assets = [
   "./",
   "./index.html",
-  "./styles.css?v=38",
-  "./app.js?v=38",
-  "./manifest.webmanifest?v=38",
-  "./icon.svg?v=38",
+  "./styles.css?v=52",
+  "./app.js?v=52",
+  "./manifest.webmanifest?v=52",
+  "./app-icon.png",
+  "./app-icon.png?v=52",
+  "./tru-check-logo.png",
+  "./tru-check-logo.png?v=52",
+  "./background-nebula.jpg",
+  "./background-stars.jpg",
 ];
 
 self.addEventListener("install", (event) => {
