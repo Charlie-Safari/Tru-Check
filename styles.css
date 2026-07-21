@@ -303,7 +303,7 @@ label {
 
 .schedule-time-window {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   gap: 10px;
   margin: 0;
   border: 1px solid var(--line);
@@ -317,6 +317,15 @@ label {
   color: var(--muted);
   font-size: 0.78rem;
   font-weight: 850;
+}
+
+.schedule-time-window label {
+  min-width: 0;
+}
+
+.schedule-time-window input[type="time"] {
+  min-width: 0;
+  text-align: center;
 }
 
 input,
@@ -1034,6 +1043,12 @@ article small {
   }
 }
 
+@media (min-width: 640px) {
+  .schedule-time-window {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 @media (max-width: 360px) {
   .action-grid,
   .stats-row,
@@ -1051,10 +1066,6 @@ article small {
   }
 
   .hours-operation {
-    grid-template-columns: 1fr;
-  }
-
-  .schedule-time-window {
     grid-template-columns: 1fr;
   }
 
