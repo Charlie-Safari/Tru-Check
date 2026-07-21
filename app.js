@@ -471,25 +471,6 @@ function formatTimeValue(value) {
   return new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" }).format(date);
 }
 
-function isTimeWithinWindow(value, open, close) {
-  const target = timeToMinutes(value);
-  const start = timeToMinutes(open);
-  const end = timeToMinutes(close);
-  if (target === null || start === null || end === null || start === end) return true;
-  return start < end ? target >= start && target <= end : target >= start || target <= end;
-}
-
-function validateScheduleWindow(startInput, endInput) {
-  const open = state.setup.scheduleStart;
-  const close = state.setup.scheduleEnd;
-  const startValid = isTimeWithinWindow(startInput.value, open, close);
-  const endValid = isTimeWithinWindow(endInput.value, open, close);
-  const message = open && close ? `Choose a time between ${formatTimeValue(open)} and ${formatTimeValue(close)}.` : "";
-  startInput.setCustomValidity(startValid ? "" : message);
-  endInput.setCustomValidity(endValid ? "" : message);
-  return startValid && endValid;
-}
-
 function isoToTimeInput(iso) {
   if (!iso) return "";
   const date = new Date(iso);
@@ -1056,7 +1037,7 @@ function renderScheduleForm(key, schedule = null) {
   startInput.id = "scheduleStartEntry";
   startInput.name = "scheduleStartEntry";
   startInput.type = "time";
-  startInput.value = schedule?.start || state.setup.scheduleStart || "";
+  startInput.value = schedule?.start || "";
   startInput.required = true;
   startLabel.append("Start", startInput);
 
@@ -1065,23 +1046,10 @@ function renderScheduleForm(key, schedule = null) {
   endInput.id = "scheduleEndEntry";
   endInput.name = "scheduleEndEntry";
   endInput.type = "time";
-  endInput.value = schedule?.end || state.setup.scheduleEnd || "";
+  endInput.value = schedule?.end || "";
   endInput.required = true;
   endLabel.append("End", endInput);
   timeGroup.append(timeLegend, startLabel, endLabel);
-
-  const open = state.setup.scheduleStart;
-  const close = state.setup.scheduleEnd;
-  if (timeToMinutes(open) !== null && timeToMinutes(close) !== null && timeToMinutes(open) < timeToMinutes(close)) {
-    startInput.min = open;
-    startInput.max = close;
-    endInput.min = open;
-    endInput.max = close;
-  }
-
-  [startInput, endInput].forEach((input) => {
-    input.addEventListener("input", () => validateScheduleWindow(startInput, endInput));
-  });
 
   const submit = document.createElement("button");
   submit.className = "primary-button";
@@ -1092,11 +1060,6 @@ function renderScheduleForm(key, schedule = null) {
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    if (!validateScheduleWindow(startInput, endInput)) {
-      startInput.reportValidity();
-      endInput.reportValidity();
-      return;
-    }
     const formData = new FormData(form);
     const nextKey = formData.get("scheduleDate");
     state.schedules[nextKey] = {

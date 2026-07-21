@@ -30,6 +30,8 @@
 html {
   min-height: 100%;
   overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   background:
     conic-gradient(from 150deg at 50% -12%, rgba(174, 239, 255, 0.78), rgba(206, 198, 255, 0.62), rgba(255, 198, 217, 0.48), rgba(255, 231, 167, 0.54), rgba(174, 239, 255, 0.78)),
     linear-gradient(135deg, rgba(248, 246, 255, 0.92), rgba(226, 251, 255, 0.78) 38%, rgba(255, 244, 224, 0.74)),
@@ -74,6 +76,7 @@ select {
   max-width: 100%;
   overflow-wrap: anywhere;
   font: inherit;
+  font-size: max(1rem, 16px);
   letter-spacing: 0;
 }
 
@@ -84,7 +87,7 @@ select {
   min-height: 100vh;
   min-height: 100dvh;
   margin: 0 auto;
-  padding: 24px 16px 34px;
+  padding: 18px 14px 28px;
 }
 
 .topbar {
