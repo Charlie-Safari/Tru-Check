@@ -327,13 +327,13 @@ function bonusMinutesForBlock(block, now = new Date()) {
 function totalMinutes(shift, now = new Date()) {
   const normalized = normalizeShift(shift);
   const completedMinutes = normalized.records.reduce((sum, record) => sum + shiftBlockMinutes(record, now), 0);
-  return completedMinutes + shiftBlockMinutes(normalized, now);
+  return completedMinutes + (normalized.submitted ? 0 : shiftBlockMinutes(normalized, now));
 }
 
 function bonusMinutes(shift, now = new Date()) {
   const normalized = normalizeShift(shift);
   const completedBonus = normalized.records.reduce((sum, record) => sum + bonusMinutesForBlock(record, now), 0);
-  return completedBonus + bonusMinutesForBlock(normalized, now);
+  return completedBonus + (normalized.submitted ? 0 : bonusMinutesForBlock(normalized, now));
 }
 
 function paidMinutes(shift, now = new Date()) {
@@ -736,7 +736,9 @@ function saveManualShiftFromForm(wrappedAt = new Date().toISOString()) {
   shift.records.push(record);
 
   if (manualRecordMatchesCurrentShift(shift, record)) {
-    clearCurrentShift(shift);
+    shift.submitted = true;
+    shift.wrappedAt = null;
+    shift.autoWrapped = false;
   }
 
   return key;
@@ -916,7 +918,7 @@ function renderShiftEntries(period, payRate) {
     const text = document.createElement("span");
     const bonus = bonusMinutesForBlock(record);
     const bonusText = bonus > 0 ? ` - Bonus pay; +1 hour - ${money(payRate)}` : "";
-    text.textContent = `${formatShortDate(key)} - ${formatEntryTime(parts.clockIn)} - ${formatEntryTime(parts.mealStart)} - ${formatEntryTime(parts.mealEnd)} - ${formatEntryTime(parts.clockOut)} - ${entryHours(shiftBlockMinutes(record))}${bonusText}`;
+    text.textContent = `${formatShortDate(key)} - ${formatEntryTime(parts.clockIn)} - ${formatEntryTime(parts.mealStart)} - ${formatEntryTime(parts.mealEnd)} - ${formatEntryTime(parts.clockOut)} - Break count ${record.paidBreaks || 0} ; Total ${entryHours(shiftBlockMinutes(record))}${bonusText}`;
 
     const remove = document.createElement("button");
     remove.className = "entry-delete-button";
@@ -955,6 +957,20 @@ function scheduledLabel(schedule) {
   return `${formatTimeValue(schedule.start)} - ${formatTimeValue(schedule.end)} (${hours(scheduleMinutes(schedule))} hrs)`;
 }
 
+function workedScheduleLabel(shift) {
+  if (!shift || totalMinutes(shift) <= 0) return "Worked; -- ; 0.00 Hours";
+
+  const normalized = normalizeShift(shift);
+  const blocks = [...normalized.records];
+  if (!normalized.submitted && hasCurrentShiftActivity(normalized)) blocks.push(normalized);
+
+  const parts = blocks.map((block) => shiftTimeParts(block)).filter((part) => part.clockIn || part.clockOut);
+  const clockIn = parts.find((part) => part.clockIn)?.clockIn || "";
+  const clockOut = [...parts].reverse().find((part) => part.clockOut)?.clockOut || "";
+
+  return `Worked; ${formatEntryTime(clockIn)} - ${formatEntryTime(clockOut)} ; ${hours(totalMinutes(normalized))} Hours`;
+}
+
 function renderScheduleDetail(key) {
   if (!key) {
     els.scheduleDetail.innerHTML = '<p class="empty-state">Pick a date to add a schedule.</p>';
@@ -963,7 +979,6 @@ function renderScheduleDetail(key) {
 
   const schedule = state.schedules[key];
   const shift = existingShiftFor(key);
-  const actualMinutes = shift ? totalMinutes(shift) : 0;
 
   if (schedule) {
     els.scheduleMonthLabel.textContent = formatDate(key);
@@ -982,21 +997,21 @@ function renderScheduleDetail(key) {
     const actualCard = document.createElement("article");
     const actualTitle = document.createElement("span");
     const actualValue = document.createElement("strong");
-    actualTitle.textContent = "Actual hours worked";
-    actualValue.textContent = `${hours(actualMinutes)} hrs`;
+    actualTitle.textContent = "Worked";
+    actualValue.textContent = workedScheduleLabel(shift);
     actualCard.append(actualTitle, actualValue);
 
     const actions = document.createElement("div");
     actions.className = "manual-actions";
 
     const edit = document.createElement("button");
-    edit.className = "ghost-button";
+    edit.className = "ghost-button schedule-action-button";
     edit.type = "button";
     edit.textContent = "Edit schedule";
     edit.addEventListener("click", () => renderScheduleForm(key, schedule));
 
     const remove = document.createElement("button");
-    remove.className = "ghost-button danger";
+    remove.className = "ghost-button danger schedule-action-button";
     remove.type = "button";
     remove.textContent = "Delete schedule";
     remove.addEventListener("click", () => {
@@ -1088,6 +1103,7 @@ function renderScheduleForm(key, schedule = null) {
       start: formData.get("scheduleStartEntry"),
       end: formData.get("scheduleEndEntry"),
     };
+    if (schedule && nextKey !== key) delete state.schedules[key];
     selectedScheduleDate = nextKey;
     const selectedDate = localDate(nextKey);
     scheduleMonth = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);

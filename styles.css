@@ -29,6 +29,7 @@
 
 html {
   min-height: 100%;
+  overscroll-behavior: none;
   background:
     conic-gradient(from 150deg at 50% -12%, rgba(174, 239, 255, 0.78), rgba(206, 198, 255, 0.62), rgba(255, 198, 217, 0.48), rgba(255, 231, 167, 0.54), rgba(174, 239, 255, 0.78)),
     linear-gradient(135deg, rgba(248, 246, 255, 0.92), rgba(226, 251, 255, 0.78) 38%, rgba(255, 244, 224, 0.74)),
@@ -40,6 +41,8 @@ body {
   margin: 0;
   min-height: 100vh;
   min-height: 100dvh;
+  overflow-x: hidden;
+  overscroll-behavior: none;
   background:
     conic-gradient(from 150deg at 50% -12%, rgba(174, 239, 255, 0.78), rgba(206, 198, 255, 0.62), rgba(255, 198, 217, 0.48), rgba(255, 231, 167, 0.54), rgba(174, 239, 255, 0.78)),
     linear-gradient(135deg, rgba(248, 246, 255, 0.92), rgba(226, 251, 255, 0.78) 38%, rgba(255, 244, 224, 0.74)),
@@ -764,6 +767,14 @@ select:focus {
   gap: 10px;
 }
 
+.schedule-action-button {
+  border-color: rgba(123, 116, 198, 0.34);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.86), rgba(246, 242, 255, 0.74));
+  box-shadow:
+    0 12px 26px rgba(94, 111, 158, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+
 article {
   min-height: 76px;
   padding: 12px;
@@ -1265,6 +1276,26 @@ body.is-dark .entry-edit-button {
 
 body.is-dark .entry-delete-button {
   background: rgba(73, 26, 62, 0.72);
+}
+
+body.is-dark .schedule-action-button {
+  background: linear-gradient(135deg, rgba(29, 40, 91, 0.92), rgba(34, 23, 79, 0.9));
+  border-color: rgba(120, 236, 255, 0.4);
+  color: #eef2ff;
+  box-shadow:
+    0 16px 34px rgba(1, 1, 10, 0.46),
+    0 0 24px rgba(120, 236, 255, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+body.is-dark .schedule-action-button.danger {
+  background: linear-gradient(135deg, rgba(74, 31, 80, 0.92), rgba(62, 23, 51, 0.9));
+  border-color: rgba(255, 132, 208, 0.42);
+  color: #ffd9eb;
+  box-shadow:
+    0 16px 34px rgba(1, 1, 10, 0.46),
+    0 0 24px rgba(255, 132, 208, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
 body.is-dark .manual-bonus {
