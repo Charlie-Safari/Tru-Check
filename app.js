@@ -1174,7 +1174,8 @@ function render() {
   renderPaycheck(period.key, periodEarnings.net);
   renderShiftEntries(period, payRate);
   renderCalendar();
-  if (currentView !== "schedule" || !els.scheduleDetail.contains(document.activeElement)) {
+  const scheduleFormIsOpen = currentView === "schedule" && Boolean(els.scheduleDetail.querySelector(".schedule-form"));
+  if (!scheduleFormIsOpen && (currentView !== "schedule" || !els.scheduleDetail.contains(document.activeElement))) {
     renderScheduleDetail(selectedScheduleDate);
   }
   renderDeleteDialog();
