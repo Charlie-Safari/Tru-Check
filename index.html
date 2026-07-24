@@ -10,16 +10,16 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="manifest" href="manifest.webmanifest?v=61" />
-    <link rel="icon" href="app-icon.png?v=61" type="image/png" />
-    <link rel="apple-touch-icon" href="app-icon.png?v=61" />
-    <link rel="stylesheet" href="styles.css?v=61" />
+    <link rel="manifest" href="manifest.webmanifest?v=64" />
+    <link rel="icon" href="app-icon.png?v=64" type="image/png" />
+    <link rel="apple-touch-icon" href="app-icon.png?v=64" />
+    <link rel="stylesheet" href="styles.css?v=64" />
   </head>
   <body>
     <main class="app-shell">
       <header class="topbar">
         <div>
-          <img class="brand-logo" src="tru-check-logo.png?v=61" width="916" height="729" alt="Tru-Check" />
+          <img class="brand-logo" src="tru-check-logo.png?v=64" width="916" height="729" alt="Tru-Check" />
           <h1>Pay accuracy tracker</h1>
         </div>
         <button class="icon-button" id="settingsButton" aria-label="Open settings">
@@ -34,93 +34,9 @@
         </div>
 
         <form id="setupForm" class="form-grid">
-          <label>
-            Pay rate
-            <span class="money-input">
-              <span>$</span>
-              <input id="payRate" type="number" min="0" step="0.01" placeholder="18.50" required />
-            </span>
-          </label>
+          <div class="employer-list" id="employerList"></div>
 
-          <label>
-            State
-            <input id="state" autocomplete="address-level1" placeholder="CA" maxlength="30" required />
-          </label>
-
-          <label>
-            City
-            <input id="city" autocomplete="address-level2" list="cityOptions" placeholder="San Jose" maxlength="60" />
-            <datalist id="cityOptions">
-              <option value="San Jose"></option>
-              <option value="San Jose California"></option>
-              <option value="San Jose, CA"></option>
-            </datalist>
-          </label>
-
-          <label>
-            Job
-            <input id="job" placeholder="Retail" maxlength="60" />
-          </label>
-
-          <label>
-            Title
-            <input id="title" placeholder="Shift Lead" maxlength="60" />
-          </label>
-
-          <label>
-            Pay frequency
-            <select id="frequency">
-              <option value="weekly">Weekly</option>
-              <option value="biweekly">Biweekly</option>
-            </select>
-          </label>
-
-          <label>
-            Period starts
-            <select id="periodStartDay">
-              <option value="0">Sunday</option>
-              <option value="1">Monday</option>
-              <option value="2">Tuesday</option>
-              <option value="3">Wednesday</option>
-              <option value="4">Thursday</option>
-              <option value="5">Friday</option>
-              <option value="6">Saturday</option>
-            </select>
-          </label>
-
-          <label>
-            Known period start date
-            <input id="anchorDate" type="date" required />
-          </label>
-
-          <fieldset class="hours-operation">
-            <legend>Hours of operation</legend>
-            <label>
-              Open
-              <input id="scheduleStart" type="time" />
-            </label>
-
-            <label>
-              Close
-              <input id="scheduleEnd" type="time" />
-            </label>
-          </fieldset>
-
-          <label>
-            State tax estimate
-            <span class="money-input">
-              <input id="stateTaxRate" type="number" min="0" max="60" step="0.1" placeholder="6" />
-              <span>%</span>
-            </span>
-          </label>
-
-          <label>
-            Federal tax estimate
-            <span class="money-input">
-              <input id="federalTaxRate" type="number" min="0" max="60" step="0.1" placeholder="12" />
-              <span>%</span>
-            </span>
-          </label>
+          <button class="ghost-button add-employer-button" id="addEmployer" type="button">Add employer</button>
 
           <label class="switch-field">
             <span>Dark mode</span>
@@ -139,11 +55,24 @@
       </section>
 
       <div class="view-screen is-hidden" id="shiftView">
+        <section class="today-panel" id="employerPickerPanel" aria-label="Choose employer">
+          <div class="section-heading">
+            <div>
+              <h2>Choose employer</h2>
+              <p>Select where this shift is being worked.</p>
+            </div>
+            <button class="small-nav" data-view="home" type="button">Back</button>
+          </div>
+
+          <div class="employer-picker" id="employerPicker"></div>
+        </section>
+
         <section class="today-panel" id="todayPanel" aria-label="Today's shift">
           <div class="section-heading">
             <div>
               <h2>Today's Shift</h2>
               <p id="todayDate"></p>
+              <small id="activeEmployerName"></small>
             </div>
             <button class="small-nav" data-view="home" type="button">Back</button>
           </div>
@@ -238,7 +167,19 @@
       </div>
 
       <div class="view-screen is-hidden" id="totalsView">
-        <section class="totals-panel" aria-label="Totals">
+        <section class="totals-panel" id="totalsPickerPanel" aria-label="Choose employer for totals">
+          <div class="section-heading">
+            <div>
+              <h2>Choose employer</h2>
+              <p>Select which job totals to view.</p>
+            </div>
+            <button class="small-nav" data-view="home" type="button">Back</button>
+          </div>
+
+          <div class="employer-picker" id="totalsEmployerPicker"></div>
+        </section>
+
+        <section class="totals-panel" id="totalsPanel" aria-label="Totals">
           <div class="section-heading">
             <div>
               <h2>Totals</h2>
@@ -247,7 +188,7 @@
             <button class="small-nav" data-view="home" type="button">Back</button>
           </div>
 
-          <details class="totals-dropdown" open>
+          <details class="totals-dropdown">
             <summary>Hours</summary>
             <div class="period-stats">
               <article>
@@ -265,7 +206,7 @@
             </div>
           </details>
 
-          <details class="totals-dropdown" open>
+          <details class="totals-dropdown">
             <summary>Earnings</summary>
             <div class="period-stats">
               <article>
@@ -341,7 +282,19 @@
       </div>
 
       <div class="view-screen is-hidden" id="scheduleView">
-        <section class="schedule-panel" aria-label="Enter schedule">
+        <section class="schedule-panel" id="schedulePickerPanel" aria-label="Choose employer for schedule">
+          <div class="section-heading">
+            <div>
+              <h2>Choose employer</h2>
+              <p>Select which job schedule to edit.</p>
+            </div>
+            <button class="small-nav" data-view="home" type="button">Back</button>
+          </div>
+
+          <div class="employer-picker" id="scheduleEmployerPicker"></div>
+        </section>
+
+        <section class="schedule-panel" id="schedulePanel" aria-label="Enter schedule">
           <div class="section-heading">
             <div>
               <h2>Enter Schedule</h2>
@@ -383,6 +336,6 @@
       </div>
     </div>
 
-    <script src="app.js?v=61"></script>
+    <script src="app.js?v=64"></script>
   </body>
 </html>

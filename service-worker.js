@@ -1,14 +1,14 @@
-const cacheName = "tru-check-v61";
+const cacheName = "tru-check-v64";
 const assets = [
   "./",
   "./index.html",
-  "./styles.css?v=61",
-  "./app.js?v=61",
-  "./manifest.webmanifest?v=61",
+  "./styles.css?v=64",
+  "./app.js?v=64",
+  "./manifest.webmanifest?v=64",
   "./app-icon.png",
-  "./app-icon.png?v=61",
+  "./app-icon.png?v=64",
   "./tru-check-logo.png",
-  "./tru-check-logo.png?v=61",
+  "./tru-check-logo.png?v=64",
   "./background-nebula.jpg",
   "./background-stars.jpg",
 ];

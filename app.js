@@ -3,7 +3,8 @@ const dayMs = 24 * 60 * 60 * 1000;
 const paidBreakMinutes = 10;
 const maxPaidBreaks = 3;
 const mealMinimumMinutes = 30;
-const setupFields = [
+const employerFields = [
+  "companyName",
   "payRate",
   "state",
   "city",
@@ -16,7 +17,6 @@ const setupFields = [
   "scheduleEnd",
   "stateTaxRate",
   "federalTaxRate",
-  "darkMode",
 ];
 
 const els = {
@@ -31,19 +31,19 @@ const els = {
   setupPanel: document.querySelector("#setupPanel"),
   setupForm: document.querySelector("#setupForm"),
   settingsButton: document.querySelector("#settingsButton"),
-  payRate: document.querySelector("#payRate"),
-  state: document.querySelector("#state"),
-  city: document.querySelector("#city"),
-  job: document.querySelector("#job"),
-  title: document.querySelector("#title"),
-  frequency: document.querySelector("#frequency"),
-  periodStartDay: document.querySelector("#periodStartDay"),
-  anchorDate: document.querySelector("#anchorDate"),
-  scheduleStart: document.querySelector("#scheduleStart"),
-  scheduleEnd: document.querySelector("#scheduleEnd"),
-  stateTaxRate: document.querySelector("#stateTaxRate"),
-  federalTaxRate: document.querySelector("#federalTaxRate"),
+  employerList: document.querySelector("#employerList"),
+  addEmployer: document.querySelector("#addEmployer"),
   darkMode: document.querySelector("#darkMode"),
+  employerPickerPanel: document.querySelector("#employerPickerPanel"),
+  employerPicker: document.querySelector("#employerPicker"),
+  todayPanel: document.querySelector("#todayPanel"),
+  totalsPickerPanel: document.querySelector("#totalsPickerPanel"),
+  totalsEmployerPicker: document.querySelector("#totalsEmployerPicker"),
+  totalsPanel: document.querySelector("#totalsPanel"),
+  schedulePickerPanel: document.querySelector("#schedulePickerPanel"),
+  scheduleEmployerPicker: document.querySelector("#scheduleEmployerPicker"),
+  schedulePanel: document.querySelector("#schedulePanel"),
+  activeEmployerName: document.querySelector("#activeEmployerName"),
   todayDate: document.querySelector("#todayDate"),
   clockToggle: document.querySelector("#clockToggle"),
   mealToggle: document.querySelector("#mealToggle"),
@@ -103,23 +103,17 @@ let selectedScheduleDate = dateKey(new Date());
 let resetShiftScreenDate = null;
 let editingShiftEntry = null;
 let pendingDeleteEntry = null;
+let shiftEmployerConfirmed = false;
+let totalsEmployerConfirmed = false;
+let scheduleEmployerConfirmed = false;
 
 function defaultState() {
   const today = dateKey(new Date());
+  const defaultEmployer = createEmployer(today);
   return {
     setup: {
-      payRate: "",
-      state: "CA",
-      city: "San Jose",
-      job: "",
-      title: "",
-      frequency: "weekly",
-      periodStartDay: "1",
-      anchorDate: today,
-      scheduleStart: "09:00",
-      scheduleEnd: "17:00",
-      stateTaxRate: "6",
-      federalTaxRate: "12",
+      employers: [defaultEmployer],
+      selectedEmployerId: defaultEmployer.id,
       darkMode: false,
     },
     shifts: {},
@@ -128,6 +122,37 @@ function defaultState() {
     pendingWrapDate: null,
     setupOpen: false,
   };
+}
+
+function createEmployer(today = dateKey(new Date())) {
+  return {
+    id: `employer-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    companyName: "",
+    payRate: "",
+    state: "CA",
+    city: "San Jose",
+    job: "",
+    title: "",
+    frequency: "weekly",
+    periodStartDay: "1",
+    anchorDate: today,
+    scheduleStart: "09:00",
+    scheduleEnd: "17:00",
+    stateTaxRate: "6",
+    federalTaxRate: "12",
+  };
+}
+
+function normalizeEmployer(employer = {}, fallback = createEmployer()) {
+  const normalized = { ...fallback, ...employer };
+  employerFields.forEach((key) => {
+    normalized[key] = normalized[key] === undefined || normalized[key] === null ? "" : String(normalized[key]);
+  });
+  normalized.id = employer.id || fallback.id;
+  normalized.frequency = normalized.frequency === "biweekly" ? "biweekly" : "weekly";
+  normalized.periodStartDay = String(clamp(Number(normalized.periodStartDay || 0), 0, 6));
+  normalized.companyName = normalized.companyName.trim();
+  return normalized;
 }
 
 function clamp(value, min, max) {
@@ -166,6 +191,7 @@ function normalizeShiftBlock(shift = {}) {
     submitted: Boolean(shift.submitted),
     wrappedAt: shift.wrappedAt || null,
     autoWrapped: Boolean(shift.autoWrapped),
+    employerId: shift.employerId || null,
   };
 
   if (block.manual) {
@@ -202,18 +228,37 @@ function loadState() {
     const setup = { ...base.setup };
     const savedSetup = saved.setup || {};
 
-    setupFields.forEach((key) => {
-      if (savedSetup[key] !== undefined) setup[key] = savedSetup[key];
-    });
+    setup.darkMode = Boolean(savedSetup.darkMode);
+    setup.employers = Array.isArray(savedSetup.employers)
+      ? savedSetup.employers.map((employer) => normalizeEmployer(employer))
+      : [];
 
-    if (savedSetup.taxRate !== undefined && savedSetup.stateTaxRate === undefined && savedSetup.federalTaxRate === undefined) {
-      setup.stateTaxRate = "";
-      setup.federalTaxRate = savedSetup.taxRate;
+    if (!setup.employers.length) {
+      const migratedEmployer = createEmployer();
+      employerFields.forEach((key) => {
+        if (savedSetup[key] !== undefined) migratedEmployer[key] = savedSetup[key];
+      });
+
+      if (savedSetup.taxRate !== undefined && savedSetup.stateTaxRate === undefined && savedSetup.federalTaxRate === undefined) {
+        migratedEmployer.stateTaxRate = "";
+        migratedEmployer.federalTaxRate = savedSetup.taxRate;
+      }
+
+      setup.employers = [normalizeEmployer(migratedEmployer)];
     }
+
+    setup.selectedEmployerId = setup.employers.some((employer) => employer.id === savedSetup.selectedEmployerId)
+      ? savedSetup.selectedEmployerId
+      : setup.employers[0].id;
 
     const shifts = {};
     Object.entries(saved.shifts || {}).forEach(([key, shift]) => {
       shifts[key] = normalizeShift(shift);
+      if (!shifts[key].employerId) shifts[key].employerId = setup.selectedEmployerId;
+      shifts[key].records = shifts[key].records.map((record) => ({
+        ...record,
+        employerId: record.employerId || shifts[key].employerId || setup.selectedEmployerId,
+      }));
     });
 
     return {
@@ -240,6 +285,32 @@ function applyTheme() {
   document.querySelector("meta[name='theme-color']")?.setAttribute("content", dark ? "#0d0a22" : "#e9e4ff");
 }
 
+function employers() {
+  state.setup.employers = Array.isArray(state.setup.employers) && state.setup.employers.length
+    ? state.setup.employers.map((employer) => normalizeEmployer(employer))
+    : [createEmployer()];
+  if (!state.setup.selectedEmployerId || !state.setup.employers.some((employer) => employer.id === state.setup.selectedEmployerId)) {
+    state.setup.selectedEmployerId = state.setup.employers[0].id;
+  }
+  return state.setup.employers;
+}
+
+function employerById(id) {
+  return employers().find((employer) => employer.id === id) || employers()[0];
+}
+
+function currentEmployer() {
+  return employerById(state.setup.selectedEmployerId);
+}
+
+function employerName(employer) {
+  return employer.companyName || employer.job || employer.title || "Untitled employer";
+}
+
+function selectedEmployerId() {
+  return currentEmployer().id;
+}
+
 function dateKey(date) {
   const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
   return localDate.toISOString().slice(0, 10);
@@ -260,6 +331,10 @@ function existingShiftFor(key) {
 
 function todayShift() {
   return shiftFor(dateKey(new Date()));
+}
+
+function setCurrentShiftEmployer(shift, employerId = selectedEmployerId()) {
+  if (!shift.employerId) shift.employerId = employerId;
 }
 
 function visibleTodayShift(key) {
@@ -340,6 +415,30 @@ function paidMinutes(shift, now = new Date()) {
   return totalMinutes(shift, now) + bonusMinutes(shift, now);
 }
 
+function blockBelongsToEmployer(block, employerId = selectedEmployerId()) {
+  return (block.employerId || employerId) === employerId;
+}
+
+function shiftBlocksForEmployer(shift, employerId = selectedEmployerId()) {
+  const normalized = normalizeShift(shift);
+  const blocks = normalized.records.filter((record) => blockBelongsToEmployer(record, employerId));
+  if (!normalized.submitted && hasCurrentShiftActivity(normalized) && blockBelongsToEmployer(normalized, employerId)) {
+    blocks.push(normalized);
+  }
+  return blocks;
+}
+
+function shiftMinutesForEmployer(shift, employerId = selectedEmployerId(), now = new Date()) {
+  return shiftBlocksForEmployer(shift, employerId).reduce((sum, block) => sum + shiftBlockMinutes(block, now), 0);
+}
+
+function shiftPaidMinutesForEmployer(shift, employerId = selectedEmployerId(), now = new Date()) {
+  return shiftBlocksForEmployer(shift, employerId).reduce(
+    (sum, block) => sum + shiftBlockMinutes(block, now) + bonusMinutesForBlock(block, now),
+    0
+  );
+}
+
 function currentShiftMinutes(shift, now = new Date()) {
   return shiftBlockMinutes(normalizeShift(shift), now);
 }
@@ -374,6 +473,7 @@ function formatCountdown(seconds) {
 }
 
 function pushEvent(shift, type, atIso = new Date().toISOString()) {
+  setCurrentShiftEmployer(shift);
   shift.manual = null;
   shift.submitted = false;
   shift.wrappedAt = null;
@@ -388,6 +488,7 @@ function clearCurrentShift(shift) {
   shift.submitted = false;
   shift.wrappedAt = null;
   shift.autoWrapped = false;
+  shift.employerId = null;
 }
 
 function archiveCurrentShift(shift, wrappedAt = new Date().toISOString(), autoWrapped = false) {
@@ -405,6 +506,7 @@ function archiveCurrentShift(shift, wrappedAt = new Date().toISOString(), autoWr
     submitted: true,
     wrappedAt,
     autoWrapped,
+    employerId: shift.employerId || selectedEmployerId(),
   });
 
   shift.records = Array.isArray(shift.records) ? shift.records : [];
@@ -519,7 +621,7 @@ function formatEntryTime(value) {
   return value ? formatTimeValue(value) : "--";
 }
 
-function completedShiftEntries(period) {
+function completedShiftEntries(period, employerId = selectedEmployerId()) {
   return Object.entries(state.shifts)
     .flatMap(([key, shift]) => {
       const normalized = normalizeShift(shift);
@@ -527,7 +629,7 @@ function completedShiftEntries(period) {
     })
     .filter(({ key, record }) => {
       const date = localDate(key);
-      return date >= period.start && date <= period.end && shiftBlockMinutes(record) > 0;
+      return date >= period.start && date <= period.end && blockBelongsToEmployer(record, employerId) && shiftBlockMinutes(record) > 0;
     })
     .sort((a, b) => {
       if (a.key !== b.key) return b.key.localeCompare(a.key);
@@ -565,8 +667,7 @@ function renderDeleteDialog() {
   els.deleteDialogText.textContent = `${pendingDeleteEntry.label} will be removed from totals and calendar.`;
 }
 
-function periodFor(date) {
-  const setup = state.setup;
+function periodFor(date, setup = currentEmployer()) {
   const length = setup.frequency === "biweekly" ? 14 : 7;
   let anchor = localDate(setup.anchorDate || dateKey(new Date()));
   const startDay = Number(setup.periodStartDay);
@@ -583,37 +684,37 @@ function periodFor(date) {
   return { start, end, key: dateKey(start) };
 }
 
-function shiftsInPeriod(period) {
+function shiftsInPeriod(period, employerId = selectedEmployerId()) {
   return Object.entries(state.shifts)
     .map(([key, shift]) => [key, normalizeShift(shift)])
     .filter(([key, shift]) => {
       const date = localDate(key);
-      return date >= period.start && date <= period.end && totalMinutes(shift) > 0;
+      return date >= period.start && date <= period.end && shiftMinutesForEmployer(shift, employerId) > 0;
     })
     .sort(([a], [b]) => b.localeCompare(a));
 }
 
-function periodMinutes(period) {
-  return shiftsInPeriod(period).reduce((sum, [, shift]) => sum + totalMinutes(shift), 0);
+function periodMinutes(period, employerId = selectedEmployerId()) {
+  return shiftsInPeriod(period, employerId).reduce((sum, [, shift]) => sum + shiftMinutesForEmployer(shift, employerId), 0);
 }
 
-function periodPaidMinutes(period) {
-  return shiftsInPeriod(period).reduce((sum, [, shift]) => sum + paidMinutes(shift), 0);
+function periodPaidMinutes(period, employerId = selectedEmployerId()) {
+  return shiftsInPeriod(period, employerId).reduce((sum, [, shift]) => sum + shiftPaidMinutesForEmployer(shift, employerId), 0);
 }
 
-function allShifts() {
+function allShifts(employerId = selectedEmployerId()) {
   return Object.entries(state.shifts)
     .map(([key, shift]) => [key, normalizeShift(shift)])
-    .filter(([, shift]) => totalMinutes(shift) > 0)
+    .filter(([, shift]) => shiftMinutesForEmployer(shift, employerId) > 0)
     .sort(([a], [b]) => b.localeCompare(a));
 }
 
-function allTimeMinutes() {
-  return allShifts().reduce((sum, [, shift]) => sum + totalMinutes(shift), 0);
+function allTimeMinutes(employerId = selectedEmployerId()) {
+  return allShifts(employerId).reduce((sum, [, shift]) => sum + shiftMinutesForEmployer(shift, employerId), 0);
 }
 
-function allTimePaidMinutes() {
-  return allShifts().reduce((sum, [, shift]) => sum + paidMinutes(shift), 0);
+function allTimePaidMinutes(employerId = selectedEmployerId()) {
+  return allShifts(employerId).reduce((sum, [, shift]) => sum + shiftPaidMinutesForEmployer(shift, employerId), 0);
 }
 
 function earningsForMinutes(minutes, payRate, stateTaxRate, federalTaxRate) {
@@ -628,25 +729,190 @@ function earningsForMinutes(minutes, payRate, stateTaxRate, federalTaxRate) {
   };
 }
 
+function emptyEarnings() {
+  return { gross: 0, stateTax: 0, federalTax: 0, net: 0 };
+}
+
+function addEarnings(a, b) {
+  return {
+    gross: a.gross + b.gross,
+    stateTax: a.stateTax + b.stateTax,
+    federalTax: a.federalTax + b.federalTax,
+    net: a.net + b.net,
+  };
+}
+
+function earningsForBlock(block, now = new Date()) {
+  const employer = employerById(block.employerId);
+  return earningsForMinutes(
+    shiftBlockMinutes(block, now) + bonusMinutesForBlock(block, now),
+    Number(employer.payRate || 0),
+    Number(employer.stateTaxRate || 0),
+    Number(employer.federalTaxRate || 0)
+  );
+}
+
+function earningsForShift(shift, now = new Date(), employerId = null) {
+  const normalized = normalizeShift(shift);
+  const records = employerId ? normalized.records.filter((record) => blockBelongsToEmployer(record, employerId)) : normalized.records;
+  const completed = records.reduce((sum, record) => addEarnings(sum, earningsForBlock(record, now)), emptyEarnings());
+  if (normalized.submitted || (employerId && !blockBelongsToEmployer(normalized, employerId))) return completed;
+  return addEarnings(completed, earningsForBlock(normalized, now));
+}
+
+function earningsForShiftEntries(entries, now = new Date(), employerId = null) {
+  return entries.reduce((sum, [, shift]) => addEarnings(sum, earningsForShift(shift, now, employerId)), emptyEarnings());
+}
+
 function setView(view) {
   currentView = view;
+  const showShiftControls = view === "shifts" && shiftEmployerConfirmed;
+  const showTotalsPanel = view === "totals" && totalsEmployerConfirmed;
+  const showSchedulePanel = view === "schedule" && scheduleEmployerConfirmed;
   els.homeView.classList.toggle("is-hidden", view !== "home");
   els.shiftView.classList.toggle("is-hidden", view !== "shifts");
+  els.employerPickerPanel.classList.toggle("is-hidden", view !== "shifts" || showShiftControls);
+  els.todayPanel.classList.toggle("is-hidden", !showShiftControls);
   els.totalsView.classList.toggle("is-hidden", view !== "totals");
+  els.totalsPickerPanel.classList.toggle("is-hidden", view !== "totals" || showTotalsPanel);
+  els.totalsPanel.classList.toggle("is-hidden", !showTotalsPanel);
   els.scheduleView.classList.toggle("is-hidden", view !== "schedule");
+  els.schedulePickerPanel.classList.toggle("is-hidden", view !== "schedule" || showSchedulePanel);
+  els.schedulePanel.classList.toggle("is-hidden", !showSchedulePanel);
   els.settingsButton.hidden = view !== "home";
 }
 
-function hydrateForm() {
-  setupFields.forEach((key) => {
-    if (!els[key]) return;
-    if (els[key].type === "checkbox") {
-      els[key].checked = Boolean(state.setup[key]);
-    } else {
-      els[key].value = state.setup[key] || "";
-    }
-  });
+function fieldName(employer, key) {
+  return `employer-${employer.id}-${key}`;
+}
 
+function appendTextInput(container, employer, key, labelText, attrs = {}) {
+  const label = document.createElement("label");
+  const input = document.createElement("input");
+  input.name = fieldName(employer, key);
+  input.value = employer[key] || "";
+  Object.entries(attrs).forEach(([attr, value]) => {
+    if (value !== null && value !== undefined) input.setAttribute(attr, value);
+  });
+  label.append(labelText, input);
+  container.appendChild(label);
+}
+
+function appendMoneyInput(container, employer, key, labelText, suffix = "") {
+  const label = document.createElement("label");
+  const wrap = document.createElement("span");
+  const input = document.createElement("input");
+  wrap.className = "money-input";
+  input.name = fieldName(employer, key);
+  input.type = "number";
+  input.min = "0";
+  input.step = key.includes("Tax") ? "0.1" : "0.01";
+  input.value = employer[key] || "";
+  if (suffix) {
+    wrap.append(input, Object.assign(document.createElement("span"), { textContent: suffix }));
+  } else {
+    wrap.append(Object.assign(document.createElement("span"), { textContent: "$" }), input);
+  }
+  label.append(labelText, wrap);
+  container.appendChild(label);
+}
+
+function appendSelect(container, employer, key, labelText, options) {
+  const label = document.createElement("label");
+  const select = document.createElement("select");
+  select.name = fieldName(employer, key);
+  options.forEach(([value, text]) => {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = text;
+    option.selected = employer[key] === value;
+    select.appendChild(option);
+  });
+  label.append(labelText, select);
+  container.appendChild(label);
+}
+
+function renderEmployerSetup() {
+  els.employerList.innerHTML = "";
+  employers().forEach((employer, index) => {
+    const details = document.createElement("details");
+    details.className = "employer-card";
+    details.open = index === 0 || !employer.companyName;
+
+    const summary = document.createElement("summary");
+    summary.textContent = index === 0 && !employer.companyName ? "Add job" : employerName(employer);
+
+    const grid = document.createElement("div");
+    grid.className = "employer-card-grid";
+
+    appendTextInput(grid, employer, "companyName", "Company name", { placeholder: "Company name", maxlength: "80", required: "" });
+    appendMoneyInput(grid, employer, "payRate", "Pay rate");
+    appendTextInput(grid, employer, "state", "State", { placeholder: "CA", maxlength: "30", required: "" });
+    appendTextInput(grid, employer, "city", "City", { placeholder: "San Jose", maxlength: "60" });
+    appendTextInput(grid, employer, "job", "Job", { placeholder: "Retail", maxlength: "60" });
+    appendTextInput(grid, employer, "title", "Title", { placeholder: "Shift Lead", maxlength: "60" });
+    appendSelect(grid, employer, "frequency", "Pay frequency", [["weekly", "Weekly"], ["biweekly", "Biweekly"]]);
+    appendSelect(grid, employer, "periodStartDay", "Period starts", [
+      ["0", "Sunday"],
+      ["1", "Monday"],
+      ["2", "Tuesday"],
+      ["3", "Wednesday"],
+      ["4", "Thursday"],
+      ["5", "Friday"],
+      ["6", "Saturday"],
+    ]);
+    appendTextInput(grid, employer, "anchorDate", "Known period start date", { type: "date", required: "" });
+
+    const hours = document.createElement("fieldset");
+    hours.className = "hours-operation";
+    const legend = document.createElement("legend");
+    legend.textContent = "Hours of operation";
+    hours.appendChild(legend);
+    appendTextInput(hours, employer, "scheduleStart", "Open", { type: "time" });
+    appendTextInput(hours, employer, "scheduleEnd", "Close", { type: "time" });
+    grid.appendChild(hours);
+
+    appendMoneyInput(grid, employer, "stateTaxRate", "State tax estimate", "%");
+    appendMoneyInput(grid, employer, "federalTaxRate", "Federal tax estimate", "%");
+
+    details.append(summary, grid);
+    els.employerList.appendChild(details);
+  });
+}
+
+function renderEmployerChoices(container, onChoose) {
+  container.innerHTML = "";
+  employers().forEach((employer) => {
+    const button = document.createElement("button");
+    button.className = "employer-choice";
+    button.type = "button";
+    button.textContent = employerName(employer);
+    button.addEventListener("click", () => {
+      state.setup.selectedEmployerId = employer.id;
+      onChoose(employer);
+      saveState();
+      hydrateManualForm(dateKey(new Date()));
+      render();
+    });
+    container.appendChild(button);
+  });
+}
+
+function renderEmployerPickers() {
+  renderEmployerChoices(els.employerPicker, () => {
+    shiftEmployerConfirmed = true;
+  });
+  renderEmployerChoices(els.totalsEmployerPicker, () => {
+    totalsEmployerConfirmed = true;
+  });
+  renderEmployerChoices(els.scheduleEmployerPicker, () => {
+    scheduleEmployerConfirmed = true;
+  });
+}
+
+function hydrateForm() {
+  els.darkMode.checked = Boolean(state.setup.darkMode);
+  renderEmployerSetup();
   applyTheme();
   hydrateManualForm(dateKey(new Date()));
 }
@@ -691,7 +957,7 @@ function manualFormBlock() {
 }
 
 function updateManualBonusFrame() {
-  const payRate = Number(state.setup.payRate || 0);
+  const payRate = Number(currentEmployer().payRate || 0);
   const bonus = bonusMinutesForBlock(manualFormBlock());
   els.manualBonus.classList.toggle("is-hidden", bonus <= 0);
   els.manualBonusValue.textContent = `+1 hour - ${money(payRate)}`;
@@ -711,6 +977,7 @@ function saveManualShiftFromForm(wrappedAt = new Date().toISOString()) {
     paidBreaks: clamp(Number(els.manualPaidBreaks.value || 0), 0, maxPaidBreaks),
     submitted: true,
     wrappedAt,
+    employerId: selectedEmployerId(),
   });
 
   shift.records = Array.isArray(shift.records) ? shift.records : [];
@@ -884,6 +1151,7 @@ function renderShiftEntries(period, payRate) {
         };
         target.events = [];
         target.submitted = true;
+        target.employerId = target.employerId || selectedEmployerId();
         editingShiftEntry = null;
         saveState();
         render();
@@ -898,8 +1166,9 @@ function renderShiftEntries(period, payRate) {
 
     const text = document.createElement("span");
     const bonus = bonusMinutesForBlock(record);
-    const bonusText = bonus > 0 ? ` - Bonus pay; +1 hour - ${money(payRate)}` : "";
-    text.textContent = `${formatShortDate(key)} - ${formatEntryTime(parts.clockIn)} - ${formatEntryTime(parts.mealStart)} - ${formatEntryTime(parts.mealEnd)} - ${formatEntryTime(parts.clockOut)} - Break count ${record.paidBreaks || 0} ; Total ${entryHours(shiftBlockMinutes(record))}${bonusText}`;
+    const employer = employerById(record.employerId);
+    const bonusText = bonus > 0 ? ` - Bonus pay; +1 hour - ${money(Number(employer.payRate || payRate || 0))}` : "";
+    text.textContent = `${formatShortDate(key)} - ${employerName(employer)} - ${formatEntryTime(parts.clockIn)} - ${formatEntryTime(parts.mealStart)} - ${formatEntryTime(parts.mealEnd)} - ${formatEntryTime(parts.clockOut)} - Break count ${record.paidBreaks || 0} ; Total ${entryHours(shiftBlockMinutes(record))}${bonusText}`;
 
     const remove = document.createElement("button");
     remove.className = "entry-delete-button";
@@ -938,18 +1207,29 @@ function scheduledLabel(schedule) {
   return `${formatTimeValue(schedule.start)} - ${formatTimeValue(schedule.end)} (${hours(scheduleMinutes(schedule))} hrs)`;
 }
 
-function workedScheduleLabel(shift) {
-  if (!shift || totalMinutes(shift) <= 0) return "Worked; -- ; 0.00 Hours";
+function scheduleStorageKey(key, employerId = selectedEmployerId()) {
+  return `${employerId}:${key}`;
+}
+
+function scheduleRecordForDate(key, employerId = selectedEmployerId()) {
+  const scopedKey = scheduleStorageKey(key, employerId);
+  if (state.schedules[scopedKey]) return { schedule: state.schedules[scopedKey], storageKey: scopedKey };
+  const firstEmployerId = employers()[0]?.id;
+  if (employerId === firstEmployerId && state.schedules[key]) return { schedule: state.schedules[key], storageKey: key };
+  return { schedule: null, storageKey: scopedKey };
+}
+
+function workedScheduleLabel(shift, employerId = selectedEmployerId()) {
+  if (!shift || shiftMinutesForEmployer(shift, employerId) <= 0) return "Worked; -- ; 0.00 Hours";
 
   const normalized = normalizeShift(shift);
-  const blocks = [...normalized.records];
-  if (!normalized.submitted && hasCurrentShiftActivity(normalized)) blocks.push(normalized);
+  const blocks = shiftBlocksForEmployer(normalized, employerId);
 
   const parts = blocks.map((block) => shiftTimeParts(block)).filter((part) => part.clockIn || part.clockOut);
   const clockIn = parts.find((part) => part.clockIn)?.clockIn || "";
   const clockOut = [...parts].reverse().find((part) => part.clockOut)?.clockOut || "";
 
-  return `Worked; ${formatEntryTime(clockIn)} - ${formatEntryTime(clockOut)} ; ${hours(totalMinutes(normalized))} Hours`;
+  return `Worked; ${formatEntryTime(clockIn)} - ${formatEntryTime(clockOut)} ; ${hours(shiftMinutesForEmployer(normalized, employerId))} Hours`;
 }
 
 function renderScheduleDetail(key) {
@@ -958,7 +1238,7 @@ function renderScheduleDetail(key) {
     return;
   }
 
-  const schedule = state.schedules[key];
+  const { schedule, storageKey } = scheduleRecordForDate(key);
   const shift = existingShiftFor(key);
 
   if (schedule) {
@@ -989,14 +1269,14 @@ function renderScheduleDetail(key) {
     edit.className = "ghost-button schedule-action-button";
     edit.type = "button";
     edit.textContent = "Edit schedule";
-    edit.addEventListener("click", () => renderScheduleForm(key, schedule));
+    edit.addEventListener("click", () => renderScheduleForm(key, schedule, storageKey));
 
     const remove = document.createElement("button");
     remove.className = "ghost-button danger schedule-action-button";
     remove.type = "button";
     remove.textContent = "Delete schedule";
     remove.addEventListener("click", () => {
-      delete state.schedules[key];
+      delete state.schedules[storageKey];
       saveState();
       render();
       renderScheduleForm(key);
@@ -1011,7 +1291,7 @@ function renderScheduleDetail(key) {
   renderScheduleForm(key);
 }
 
-function renderScheduleForm(key, schedule = null) {
+function renderScheduleForm(key, schedule = null, storageKey = null) {
   els.scheduleMonthLabel.textContent = formatDate(key);
   els.scheduleDetail.innerHTML = "";
 
@@ -1062,11 +1342,13 @@ function renderScheduleForm(key, schedule = null) {
     event.preventDefault();
     const formData = new FormData(form);
     const nextKey = formData.get("scheduleDate");
-    state.schedules[nextKey] = {
+    const nextStorageKey = scheduleStorageKey(nextKey);
+    state.schedules[nextStorageKey] = {
       start: formData.get("scheduleStartEntry"),
       end: formData.get("scheduleEndEntry"),
+      employerId: selectedEmployerId(),
     };
-    if (schedule && nextKey !== key) delete state.schedules[key];
+    if (schedule && storageKey && nextStorageKey !== storageKey) delete state.schedules[storageKey];
     selectedScheduleDate = nextKey;
     const selectedDate = localDate(nextKey);
     scheduleMonth = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
@@ -1104,8 +1386,8 @@ function renderCalendar() {
     dayNumber.textContent = day;
     button.appendChild(dayNumber);
     button.classList.toggle("is-today", key === today);
-    button.classList.toggle("is-scheduled", Boolean(state.schedules[key]));
-    button.classList.toggle("has-worked-shift", totalMinutes(existingShiftFor(key) || {}) > 0);
+    button.classList.toggle("is-scheduled", Boolean(scheduleRecordForDate(key).schedule));
+    button.classList.toggle("has-worked-shift", shiftMinutesForEmployer(existingShiftFor(key) || {}) > 0);
     button.classList.toggle("is-selected", key === selectedScheduleDate);
     button.addEventListener("click", () => {
       selectedScheduleDate = key;
@@ -1122,33 +1404,30 @@ function render() {
   applyTheme();
 
   const todayKey = dateKey(now);
-  const setupDone = Number(state.setup.payRate) > 0 && state.setup.state && state.setup.anchorDate;
   const shift = visibleTodayShift(todayKey);
   const dayTotalMinutes = currentShiftMinutes(shift, now);
-  const dayPaidMinutes = currentPaidMinutes(shift, now);
-  const todayTotalMinutes = totalMinutes(shiftFor(todayKey), now);
-  const todayPaidMinutes = paidMinutes(shiftFor(todayKey), now);
-  const payRate = Number(state.setup.payRate || 0);
-  const stateTaxRate = Number(state.setup.stateTaxRate || 0);
-  const federalTaxRate = Number(state.setup.federalTaxRate || 0);
+  const employer = currentEmployer();
+  const employerId = employer.id;
+  const setupDone = employers().some((item) => Number(item.payRate) > 0 && item.companyName && item.anchorDate);
+  const payRate = Number(employer.payRate || 0);
   const period = periodFor(now);
-  const periodTotalMinutes = periodMinutes(period);
-  const periodTotalPaidMinutes = periodPaidMinutes(period);
-  const allTotalMinutes = allTimeMinutes();
-  const allTotalPaidMinutes = allTimePaidMinutes();
-  const dayEarnings = earningsForMinutes(dayPaidMinutes, payRate, stateTaxRate, federalTaxRate);
-  const todayEarnings = earningsForMinutes(todayPaidMinutes, payRate, stateTaxRate, federalTaxRate);
-  const periodEarnings = earningsForMinutes(periodTotalPaidMinutes, payRate, stateTaxRate, federalTaxRate);
-  const allEarnings = earningsForMinutes(allTotalPaidMinutes, payRate, stateTaxRate, federalTaxRate);
+  const todayEmployerMinutes = shiftMinutesForEmployer(shiftFor(todayKey), employerId, now);
+  const periodTotalMinutes = periodMinutes(period, employerId);
+  const allTotalMinutes = allTimeMinutes(employerId);
+  const dayEarnings = earningsForBlock({ ...shift, employerId: shift.employerId || employer.id }, now);
+  const todayEarnings = earningsForShift(shiftFor(todayKey), now, employerId);
+  const periodEarnings = earningsForShiftEntries(shiftsInPeriod(period, employerId), now, employerId);
+  const allEarnings = earningsForShiftEntries(allShifts(employerId), now, employerId);
 
   els.setupPanel.classList.toggle("is-collapsed", setupDone && !state.setupOpen);
   els.todayDate.textContent = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "short", day: "numeric" }).format(now);
+  els.activeEmployerName.textContent = employerName(employer);
   els.paidBreaks.value = shift.paidBreaks;
   els.paidBreaks.textContent = shift.paidBreaks;
   els.dayHours.textContent = hours(dayTotalMinutes);
   els.dayPay.textContent = money(dayEarnings.gross);
   els.periodRange.textContent = formatRange(period.start, period.end);
-  els.dailyHoursTotal.textContent = hours(todayTotalMinutes);
+  els.dailyHoursTotal.textContent = hours(todayEmployerMinutes);
   els.periodHours.textContent = hours(periodTotalMinutes);
   els.allHoursTotal.textContent = hours(allTotalMinutes);
   els.dailyNetTotal.textContent = money(todayEarnings.net);
@@ -1171,9 +1450,13 @@ function render() {
 
   renderTimeline(shift);
   renderHistory(period, payRate);
-  renderPaycheck(period.key, periodEarnings.net);
-  renderShiftEntries(period, payRate);
+  renderPaycheck(`${employer.id}:${period.key}`, periodEarnings.net);
+  const shiftEntryEditIsOpen = currentView === "totals" && Boolean(els.shiftEntryList.querySelector(".shift-entry-item.is-editing"));
+  if (!shiftEntryEditIsOpen) {
+    renderShiftEntries(period, payRate);
+  }
   renderCalendar();
+  renderEmployerPickers();
   const scheduleFormIsOpen = currentView === "schedule" && Boolean(els.scheduleDetail.querySelector(".schedule-form"));
   if (!scheduleFormIsOpen && (currentView !== "schedule" || !els.scheduleDetail.contains(document.activeElement))) {
     renderScheduleDetail(selectedScheduleDate);
@@ -1184,10 +1467,22 @@ function render() {
 
 els.setupForm.addEventListener("submit", (event) => {
   event.preventDefault();
-  setupFields.forEach((key) => {
-    state.setup[key] = els[key].type === "checkbox" ? els[key].checked : els[key].value.trim();
+  const formData = new FormData(els.setupForm);
+  const nextEmployers = employers().map((employer) => {
+    const next = { ...employer };
+    employerFields.forEach((key) => {
+      const value = formData.get(fieldName(employer, key));
+      next[key] = typeof value === "string" ? value.trim() : "";
+    });
+    return normalizeEmployer(next, employer);
   });
+  state.setup.employers = nextEmployers;
+  if (!state.setup.employers.some((employer) => employer.id === state.setup.selectedEmployerId)) {
+    state.setup.selectedEmployerId = state.setup.employers[0].id;
+  }
+  state.setup.darkMode = els.darkMode.checked;
   state.setupOpen = false;
+  renderEmployerSetup();
   saveState();
   render();
 });
@@ -1198,15 +1493,28 @@ els.darkMode.addEventListener("change", () => {
   render();
 });
 
+els.addEmployer.addEventListener("click", () => {
+  const employer = createEmployer();
+  state.setup.employers = [...employers(), employer];
+  state.setup.selectedEmployerId = employer.id;
+  state.setupOpen = true;
+  renderEmployerSetup();
+  saveState();
+  render();
+});
+
 els.openShifts.addEventListener("click", () => {
+  shiftEmployerConfirmed = false;
   setView("shifts");
 });
 
 els.openTotals.addEventListener("click", () => {
+  totalsEmployerConfirmed = false;
   setView("totals");
 });
 
 els.openSchedule.addEventListener("click", () => {
+  scheduleEmployerConfirmed = false;
   setView("schedule");
 });
 
@@ -1218,6 +1526,7 @@ els.homeButtons.forEach((button) => {
 
 els.settingsButton.addEventListener("click", () => {
   state.setupOpen = els.setupPanel.classList.contains("is-collapsed");
+  if (state.setupOpen) renderEmployerSetup();
   saveState();
   render();
 });
@@ -1255,6 +1564,7 @@ els.mealToggle.addEventListener("click", () => {
 els.breakMinus.addEventListener("click", () => {
   resetShiftScreenDate = null;
   const shift = todayShift();
+  setCurrentShiftEmployer(shift);
   shift.paidBreaks = clamp(Number(shift.paidBreaks || 0) - 1, 0, maxPaidBreaks);
   saveState();
   render();
@@ -1263,6 +1573,7 @@ els.breakMinus.addEventListener("click", () => {
 els.breakPlus.addEventListener("click", () => {
   resetShiftScreenDate = null;
   const shift = todayShift();
+  setCurrentShiftEmployer(shift);
   shift.paidBreaks = clamp(Number(shift.paidBreaks || 0) + 1, 0, maxPaidBreaks);
   saveState();
   render();
@@ -1282,7 +1593,7 @@ els.wrapShift.addEventListener("click", () => {
 els.checkForm.addEventListener("submit", (event) => {
   event.preventDefault();
   const period = periodFor(new Date());
-  state.checks[period.key] = { actualNet: els.actualNet.value.trim() };
+  state.checks[`${selectedEmployerId()}:${period.key}`] = { actualNet: els.actualNet.value.trim() };
   saveState();
   render();
 });

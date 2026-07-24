@@ -282,6 +282,83 @@ label {
   font-weight: 750;
 }
 
+.employer-list {
+  display: grid;
+  gap: 12px;
+  grid-column: 1 / -1;
+}
+
+.employer-card {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(246, 242, 255, 0.72);
+  overflow: hidden;
+  box-shadow: var(--soft-shadow);
+}
+
+.employer-card summary {
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 14px;
+  color: var(--green-dark);
+  cursor: pointer;
+  font-weight: 900;
+  list-style: none;
+}
+
+.employer-card summary::-webkit-details-marker {
+  display: none;
+}
+
+.employer-card summary::after {
+  content: "+";
+  color: var(--muted);
+  font-size: 1.1rem;
+}
+
+.employer-card[open] summary::after {
+  content: "-";
+}
+
+.employer-card-grid {
+  display: grid;
+  gap: 12px;
+  padding: 0 12px 12px;
+}
+
+.add-employer-button {
+  grid-column: 1 / -1;
+}
+
+.employer-picker {
+  display: grid;
+  gap: 12px;
+}
+
+.employer-choice {
+  min-height: 86px;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  border-radius: 8px;
+  background: var(--aura);
+  color: var(--ink);
+  padding: 16px;
+  font-size: 1.08rem;
+  font-weight: 850;
+  text-align: left;
+  box-shadow: var(--shadow);
+}
+
+#activeEmployerName {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 850;
+}
+
 .hours-operation {
   display: grid;
   grid-column: 1 / -1;
@@ -432,6 +509,7 @@ select:focus {
 }
 
 .small-nav,
+.employer-choice,
 .entry-delete-button,
 .entry-edit-button,
 .calendar-day,
@@ -1033,12 +1111,14 @@ article small {
   }
 
   .check-form,
-  .manual-form {
+  .manual-form,
+  .employer-card-grid {
     grid-template-columns: 1fr 1fr;
   }
 
   .check-form button,
-  .manual-actions {
+  .manual-actions,
+  .employer-card-grid .hours-operation {
     grid-column: 1 / -1;
   }
 }
@@ -1214,6 +1294,7 @@ body.is-dark .totals-dropdown,
 body.is-dark .break-card,
 body.is-dark .switch-field,
 body.is-dark .hours-operation,
+body.is-dark .employer-card,
 body.is-dark .schedule-time-window {
   background: rgba(20, 18, 46, 0.78);
   border-color: rgba(172, 158, 255, 0.34);
